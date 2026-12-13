@@ -21,6 +21,8 @@ final class Web {
         s.setAllowFileAccess(true);
         s.setAllowContentAccess(false);
         s.setTextZoom(100);
+        // Kolom's pages are local files: never use a cached copy, so an app update always shows the new keyboard.
+        s.setCacheMode(WebSettings.LOAD_NO_CACHE);
         s.setSupportZoom(false);
         if (transparent) w.setBackgroundColor(Color.TRANSPARENT);
         w.setVerticalScrollBarEnabled(false);
@@ -34,6 +36,16 @@ final class Web {
                 return true;
             }
         });
+        freshAfterUpdate(a, w);
         return w;
+    }
+
+    /** After an update, drop everything the WebView kept from the old version (cached scripts and styles). */
+    private static void freshAfterUpdate(Context a, WebView w) {
+        android.content.SharedPreferences p = a.getSharedPreferences("kolom_web", Context.MODE_PRIVATE);
+        if (!BuildInfo.VERSION.equals(p.getString("version", ""))) {
+            w.clearCache(true);
+            p.edit().putString("version", BuildInfo.VERSION).apply();
+        }
     }
 }
