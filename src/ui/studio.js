@@ -237,6 +237,7 @@
       ${item("2. Make it your keyboard", active ? "Kolom is your keyboard now" : "Pick Kolom Keyboard from the list", active ? ok("In use") : `<button class="btn ${on ? "btn-primary" : "btn-secondary"} btn-sm" data-kb="pick" ${on ? "" : "disabled"}>Choose</button>`)}
       ${item("Capital letter after a full stop", "Starts each sentence with a capital, after . ? ! or a new line", sw("kbAutoCaps"))}
       ${item("Bangla typing (বাংলা)", "Tap 🌐 to switch English ⇄ বাংলা. Type Banglish like \"ami tomake\" and it becomes আমি তোমাকে", sw("kbBangla"))}
+      ${item("Enter key sends messages", "Off: Enter adds a new line in chats, and holding Enter sends. On: Enter sends right away", sw("kbEnterSends"))}
       ${item("Word suggestions", "Completes words and fixes spelling above the keys, and learns the words you use", sw("kbSuggest"))}
       ${item("Double space types a full stop", "Tap space twice to end a sentence", sw("kbDoubleSpace"))}
       ${item("Vibrate on key press", "", sw("kbHaptic"))}

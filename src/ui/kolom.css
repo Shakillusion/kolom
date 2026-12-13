@@ -313,3 +313,6 @@ select.input option { background: var(--panel); color: var(--text); }
 
 .rv-error { padding: 14px; border-radius: var(--r-md); background: var(--red-bg); color: var(--red); font-size: 13px; line-height: 1.5; }
 .rv-error .btn { margin-top: 10px; }
+
+/* a tone that didn't load yet: still clickable */
+.tone.retry { opacity: .72; border-style: dashed; }

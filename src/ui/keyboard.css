@@ -201,3 +201,12 @@ svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width:
 .sg-div { width: 1px; height: 45%; background: var(--line-strong); flex: none; }
 
 .sg-row.bn .sgw { font-family: "Noto Sans Bengali", "Hind Siliguri", system-ui, sans-serif; font-size: 18px; }
+
+.tone.retry { opacity: .7; border-style: dashed; }
+
+/* a and l stretch to the keyboard edges (no empty gap at the sides), easier to reach with thumbs */
+#keys .row.indent { padding: 0; }
+#keys .row.indent .k { width: 10%; }
+#keys .row.indent .k:first-child, #keys .row.indent .k:last-child { width: 15%; }
+#keys .row.indent .k:first-child .kc { padding-left: 33.3%; }
+#keys .row.indent .k:last-child .kc { padding-right: 33.3%; }

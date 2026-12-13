@@ -62,6 +62,7 @@
     kbPreview: true,
     kbSuggest: true,
     kbBangla: true,
+    kbEnterSends: false,
     theme: "system",
     startWithWindows: true,
     firstRun: true,
@@ -304,12 +305,17 @@ Reply with ONLY a JSON object whose keys are exactly: ${tones.join(", ")}. Every
       const url = Engine.baseUrl(s) + "/chat/completions";
       const body = { model, messages, temperature };
       if (jsonMode) body.response_format = { type: "json_object" };
+      // gpt-oss models "think" before answering; for grammar and tones a short think is plenty and much faster.
+      if (/gpt-oss/i.test(model) && s.provider === "groq" && !this.noEffort) body.reasoning_effort = "low";
       let data;
       try {
         data = await this.http("POST", url, s.key, body);
       } catch (e) {
         const raw = (e.raw || "").toLowerCase();
-        if (jsonMode && e.status === 400 && (raw.includes("response_format") || raw.includes("json"))) {
+        if (body.reasoning_effort && e.status === 400 && raw.includes("reasoning")) {
+          this.noEffort = true; delete body.reasoning_effort;
+          data = await this.http("POST", url, s.key, body);
+        } else if (jsonMode && e.status === 400 && (raw.includes("response_format") || raw.includes("json"))) {
           delete body.response_format;
           data = await this.http("POST", url, s.key, body);
         } else if (retry && (e.status === 400 || e.status === 404) && raw.includes("model") &&

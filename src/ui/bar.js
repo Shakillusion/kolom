@@ -31,17 +31,20 @@
     if (st.mode === "message") {
       h += `<div class="status">${esc(st.message)}</div>` + X;
     } else if (st.phase === "fixing") {
-      h += `<div class="status"><span class="spinner"></span><span class="dim">Fixing your text…</span></div>` + X;
+      // Full bar right away: the tones are there (still loading) while the fix is on its way.
+      h += `<div class="status"><span class="spinner"></span><span class="dim">Fixing…</span></div><div class="sep"></div><div class="tones">`;
+      for (const k of st.tones) h += `<button class="tone ${st.variants[k] ? "" : "loading"}" data-act="wait" data-key="${k}">${esc(C.TONE_MAP[k].label)}</button>`;
+      h += `</div><div class="sep"></div>` + EXPAND + X;
     } else if (st.phase === "error") {
       h += `<div class="status err">${esc(st.error)}</div><button class="btn btn-ghost btn-sm" data-act="retry">Retry</button>` + X;
     } else {
       const r = st.res, n = r.mistakes.length;
       const label = r.language && r.language !== "english" ? "Translated" : n ? `${n} fix${n === 1 ? "" : "es"}` : "Looks good";
-      h += `<div class="status"><span class="ok">${I.check}</span>${st.applied && st.applied !== "fix" ? esc(C.TONE_MAP[st.applied] ? C.TONE_MAP[st.applied].label : "") : label}</div><div class="sep"></div><div class="tones">`;
+      h += `<div class="status"><span class="ok">${I.check}</span>${st.note ? `<span class="dim">${esc(st.note)}</span>` : st.applied && st.applied !== "fix" ? esc(C.TONE_MAP[st.applied] ? C.TONE_MAP[st.applied].label : "") : label}</div><div class="sep"></div><div class="tones">`;
       for (const k of st.tones) {
-        const v = st.variants[k], cls = st.applied === k ? "on" : v ? "" : st.verr ? "" : "loading";
-        if (st.verr && !v) continue;
-        h += `<button class="tone ${cls} ${st.busy === k ? "busy" : ""}" data-act="tone" data-key="${k}">${esc(C.TONE_MAP[k].label)}</button>`;
+        // Tones always stay on the bar. If they couldn't load (free limit for the minute), a click fetches just that one.
+        const v = st.variants[k], cls = st.applied === k ? "on" : v ? "" : st.verr ? "retry" : "loading";
+        h += `<button class="tone ${cls} ${st.busy === k ? "busy" : ""}" data-act="tone" data-key="${k}" ${!v && st.verr ? 'title="Click to write this tone"' : ""}>${esc(C.TONE_MAP[k].label)}</button>`;
       }
       h += `</div><div class="sep"></div>`;
       h += `<button class="icon-btn" data-act="undo" title="${st.applied === "fix" ? "Undo: put your original text back" : "Back to the corrected text"}">${I.undo}</button>` + EXPAND + X;
@@ -65,8 +68,11 @@
     render();
     clearTimeout(hideTimer);
     const eng = app.engine;
-    const vp = eng.variants(text, st.tones).then((v) => { if (g === gen) { st.variants = v; render(); } })
+    const loadTones = (keys) => eng.variants(text, keys)
+      .then((v) => { if (g === gen) { Object.assign(st.variants, v); st.verr = st.tones.some((k) => !st.variants[k]); render(); } })
       .catch(() => { if (g === gen) { st.verr = true; render(); } });
+    // One automatic retry a little later: the per-minute free limit is usually clear by then.
+    loadTones(st.tones).then(() => { if (g === gen && st.verr) setTimeout(() => { if (g === gen && st.verr) loadTones(st.tones.filter((k) => !st.variants[k])); }, 15000); });
     try {
       const res = await eng.check(text);
       if (g !== gen) return;
@@ -95,6 +101,21 @@
     } else if (act === "tone") {
       const k = t.dataset.key, v = st.variants[k];
       if (v && st.applied !== k) { hidePreview(); apply(v, k); }
+      else if (!v && st.verr && !st.busy) {
+        const g = gen;
+        st.busy = k; st.note = ""; render();
+        try {
+          const one = await app.engine.variants(st.text, [k]);
+          if (g !== gen) return;
+          st.busy = null;
+          if (one[k]) { st.variants[k] = one[k]; hidePreview(); apply(one[k], k); return; }
+          st.note = "No version came back. Try again.";
+        } catch (err) {
+          if (g !== gen) return;
+          st.busy = null; st.note = err.message || "Couldn't write this tone. Try again.";
+        }
+        render(); scheduleHide(12000);
+      }
     }
   });
 
@@ -104,7 +125,7 @@
     if (!t) return;
     const k = t.dataset.key, v = st.variants[k];
     $("pvName").textContent = C.TONE_MAP[k].label + " · " + C.TONE_MAP[k].hint;
-    $("pvText").textContent = v || "Writing this version…";
+    $("pvText").textContent = v || (st.verr ? "Your free AI limit was busy. Click to write this tone now." : "Writing this version…");
     $("preview").classList.add("show");
     fit();
   });

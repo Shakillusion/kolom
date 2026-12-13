@@ -280,6 +280,7 @@ function showBar(cap, payload) {
     placeNear(bar, 640, 60, cap.x, cap.y, 12);
     bar.webContents.send("bar:data", payload);
     bar.showInactive();
+    if (process.env.KOLOM_DEMO) setTimeout(() => console.log("BARSTATE", JSON.stringify({ visible: bar.isVisible(), bounds: bar.getBounds(), opacity: bar.getOpacity(), onTop: bar.isAlwaysOnTop(), work: screen.getDisplayMatching(bar.getBounds()).workArea })), 3000);
   };
   if (bar.webContents.isLoading()) bar.webContents.once("did-finish-load", show); else show();
 }

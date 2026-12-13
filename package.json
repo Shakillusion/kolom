@@ -1,7 +1,7 @@
 {
   "name": "kolom",
   "productName": "Kolom",
-  "version": "2.5.0",
+  "version": "2.5.2",
   "description": "Kolom - free writing assistant",
   "main": "src/main/main.js",
   "author": "Kolom",

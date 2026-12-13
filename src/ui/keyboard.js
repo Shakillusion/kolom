@@ -56,7 +56,9 @@
   let field = { action: "enter", password: false, numbers: false, caps: true };
   let typed = ""; // last two characters typed, for double-space → ". "
 
-  function enterIcon() { return IC[field.action] || IC.enter; }
+  // In message boxes Enter adds a new line (hold it to send), unless "Enter sends" is on in Settings.
+  const enterNewLine = () => !!(field.multiline && field.action !== "enter" && !(app.cfg && app.cfg.kbEnterSends));
+  function enterIcon() { return enterNewLine() ? IC.enter : IC[field.action] || IC.enter; }
 
   function keyHTML(spec, ri) {
     if (spec[0] === "@" && spec.length > 1) {
@@ -207,7 +209,7 @@
         else commit(" ");
         break;
       case "del": if (bnBuf) bnDel(); else KB.k("del"); typed = ""; break;
-      case "enter": KB.k("enter"); typed = ""; break;
+      case "enter": KB.k("enter", enterNewLine() ? "newline" : ""); typed = ""; break;
       case "shift": {
         const now = Date.now();
         if (shift === 1 && now - lastShiftTap < 350) setShift(2, true);
@@ -276,6 +278,8 @@
       act.long = true;
       let n = 0;
       act.timer = setTimeout(() => { act.rep = setInterval(() => { n++; if (bnBuf) bnDel(); else KB.k(n > 14 ? "delword" : "del"); }, 60); }, 380);
+    } else if (k === "enter" && enterNewLine()) { // hold Enter to send
+      act.timer = setTimeout(() => { if (act) { act.long = true; feedback(el); bnCommit(); KB.k("enter"); typed = ""; } }, 500);
     } else if (k === "space" || k === "globe") {
       act.timer = setTimeout(() => { if (act && !act.moved) { act.long = true; KB.k("picker"); } }, 600);
     }
@@ -456,8 +460,7 @@
       h = `<span class="st-status"><span class="ok">${IC.check}</span>${esc(label)}</span><div class="st-tones">`;
       for (const k of st.tones) {
         const v = st.variants[k];
-        if (st.verr && !v) continue;
-        h += `<button class="tone ${st.applied === k ? "on" : v ? "" : "loading"}" data-a="tone" data-key="${k}">${esc(C.TONE_MAP[k].label)}</button>`;
+        h += `<button class="tone ${st.applied === k ? "on" : v ? "" : st.verr ? "retry" : "loading"} ${st.busy === k ? "loading" : ""}" data-a="tone" data-key="${k}">${esc(C.TONE_MAP[k].label)}</button>`;
       }
       h += `</div><button class="tb-btn icon" data-a="undo" aria-label="Undo">${IC.undo}</button><button class="tb-btn icon" data-a="more" aria-label="Explain">${IC.expand}</button>`;
     }
@@ -506,8 +509,10 @@
     st = Object.assign({ phase: "fixing", text, variants: {}, applied: null, first: true }, wrap(text));
     st.tones = app.cfg.quickTones.length ? app.cfg.quickTones : app.cfg.tones.slice(0, 7);
     strip();
-    app.engine.variants(text, st.tones).then((v) => { if (g === gen && st) { st.variants = v; strip(); } })
+    const loadTones = (keys) => app.engine.variants(text, keys)
+      .then((v) => { if (g === gen && st) { Object.assign(st.variants, v); st.verr = st.tones.some((k) => !st.variants[k]); strip(); } })
       .catch(() => { if (g === gen && st) { st.verr = true; strip(); } });
+    loadTones(st.tones).then(() => { if (g === gen && st && st.verr) setTimeout(() => { if (g === gen && st && st.verr) loadTones(st.tones.filter((k) => !st.variants[k])); }, 15000); });
     try {
       const res = await app.engine.check(text);
       if (g !== gen) return;
@@ -568,7 +573,20 @@
         break;
       }
       case "retry": if (st && st.text) quickFix(st.text); break;
-      case "tone": { const k = b.dataset.key, v = st.variants[k]; if (v && st.applied !== k) put(v, k); break; }
+      case "tone": {
+        const k = b.dataset.key, v = st.variants[k];
+        if (v && st.applied !== k) put(v, k);
+        else if (!v && st.verr && !st.busy) { // fetch just this tone
+          const g = gen, s0 = st;
+          st.busy = k; strip();
+          app.engine.variants(s0.text, [k]).then((one) => {
+            if (g !== gen || st !== s0) return;
+            st.busy = null;
+            if (one[k]) { st.variants[k] = one[k]; put(one[k], k); } else strip();
+          }).catch(() => { if (g === gen && st === s0) { st.busy = null; strip(); } });
+        }
+        break;
+      }
       case "undo":
         if (!st.res) break;
         if (st.applied === "fix" || st.applied === null) {

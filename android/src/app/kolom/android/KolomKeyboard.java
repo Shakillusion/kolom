@@ -288,6 +288,7 @@ public class KolomKeyboard extends InputMethodService implements Bridge.Host, Br
             }
             int cls = ei == null ? 0 : ei.inputType & InputType.TYPE_MASK_CLASS;
             o.put("action", action);
+            o.put("multiline", ei != null && cls == InputType.TYPE_CLASS_TEXT && (ei.inputType & InputType.TYPE_TEXT_FLAG_MULTI_LINE) != 0);
             o.put("password", password(ei));
             o.put("numbers", cls == InputType.TYPE_CLASS_NUMBER || cls == InputType.TYPE_CLASS_PHONE);
             o.put("caps", caps());
@@ -456,7 +457,8 @@ public class KolomKeyboard extends InputMethodService implements Bridge.Host, Br
                 int action = ei == null ? EditorInfo.IME_ACTION_NONE : ei.imeOptions & EditorInfo.IME_MASK_ACTION;
                 boolean noAction = ei == null || (ei.imeOptions & EditorInfo.IME_FLAG_NO_ENTER_ACTION) != 0
                         || action == EditorInfo.IME_ACTION_NONE || action == EditorInfo.IME_ACTION_UNSPECIFIED;
-                if (noAction) keyCode(ic, KeyEvent.KEYCODE_ENTER); else ic.performEditorAction(action);
+                if ("newline".equals(arg)) ic.commitText("\n", 1); // message boxes: Enter = new line, the app's own button sends
+                else if (noAction) keyCode(ic, KeyEvent.KEYCODE_ENTER); else ic.performEditorAction(action);
                 break;
             }
             case "paste": {
