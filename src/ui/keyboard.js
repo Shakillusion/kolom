@@ -220,7 +220,7 @@
       case "sym": layout = "sym"; renderKeys(); break;
       case "more": layout = "more"; renderKeys(); break;
       case "abc": layout = "abc"; renderKeys(); break;
-      case "emoji": layout = "emoji"; renderKeys(); break;
+      case "emoji": layout = "emoji"; emoCat = 0; renderKeys(); break; // always open on Recent (falls back to Smileys when empty)
       case "globe": if (BNG && app.cfg.kbBangla) setLang(lang === "bn" ? "en" : "bn"); else KB.k("switch"); break;
       default: break;
     }
