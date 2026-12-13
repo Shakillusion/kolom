@@ -1,6 +1,6 @@
 package app.kolom.android;
 
 final class BuildInfo {
-    static final String VERSION = "2.5.4";
+    static final String VERSION = "2.5.5";
     private BuildInfo() { }
 }

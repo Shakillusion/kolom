@@ -31,7 +31,7 @@ PY
 echo "== resources"
 "$BT/aapt2.exe" compile --dir "$HERE/res" -o "$B/res.zip"
 "$BT/aapt2.exe" link -o "$B/base.apk" -I "$JAR" --manifest "$HERE/AndroidManifest.xml" -A "$B/assets" "$B/res.zip" \
-  --java "$B/gen" --min-sdk-version 24 --target-sdk-version 35 --version-code 16 --version-name 2.5.4
+  --java "$B/gen" --min-sdk-version 24 --target-sdk-version 35 --version-code 17 --version-name 2.5.5
 
 echo "== java"
 find "$HERE/src" "$B/gen" -name "*.java" > "$B/sources.txt"

@@ -109,7 +109,9 @@
       <div class="k f w15 del" data-k="del"><span class="kc">${IC.del}</span></div></div></div>`;
   }
 
+  let panelSwitchedAt = 0, lastLayout = "";
   function renderKeys() {
+    if (layout !== lastLayout) { panelSwitchedAt = Date.now(); lastLayout = layout; }
     if (layout === "emoji") { $("keys").className = "emoji"; $("keys").innerHTML = emojiHTML(); return; }
     const rows = L[layout];
     $("keys").className = layout === "abc" && shift ? "upper" : "";
@@ -306,6 +308,9 @@
   });
   window.addEventListener("pointercancel", (e) => { if (act && act.id === e.pointerId) endPress(); });
   $("keys").addEventListener("click", (e) => {
+    // After a key switches the panel, Android still sends a "click" for that same touch, which would land on
+    // whatever is now under the finger (e.g. the Objects tab right where the emoji key was). Ignore it.
+    if (Date.now() - panelSwitchedAt < 450) return;
     const em = e.target.closest(".e"), cat = e.target.closest(".et");
     if (em) { feedback(null); closeStrip(); commit(em.dataset.e); addRecent(em.dataset.e); }
     else if (cat) { emoCat = +cat.dataset.cat; renderKeys(); }
