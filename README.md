@@ -21,9 +21,11 @@ The two "Source code" files on that page are only the code; you don't need them 
 
 | Shortcut | What it does |
 | --- | --- |
-| **Ctrl+Alt+G** | Review card next to your text. Mistakes are underlined: red for correctness, blue for clarity, purple for translation. Click one, then **Accept** or **Dismiss**. **Rewrite** shows every tone. |
+| **Ctrl+Shift+Space** | Review card next to your text. Mistakes are underlined: red for correctness, blue for clarity, purple for translation. Click one, then **Accept** or **Dismiss**. **Rewrite** shows every tone. |
 | **Ctrl+Alt+F** | Quick fix. Your text is corrected in place and a tone bar appears (Natural, Friendly, Formal, Casual, Lead, Poetic, Professional, Polite): hover a tone to preview it, click to swap it in. Undo puts your original back. |
 | **Ctrl+Alt+K** | Opens the Kolom window: Write, Progress, Practice, Settings. |
+
+**Turn Kolom off in apps:** in Settings → "Turn Kolom off in apps", pick apps like Figma or Photoshop. While that app is in front, Kolom's shortcuts stop completely, so the app gets its own keys.
 
 If nothing is selected, Kolom uses the whole text box. Shortcuts, theme, tones and the explanation language (English or Bangla) can be changed in Settings.
 

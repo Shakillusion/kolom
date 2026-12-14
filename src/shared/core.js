@@ -47,14 +47,15 @@
     keys: [blankSlot("groq"), blankSlot("gemini"), blankSlot("openrouter")],
     fallback: true,
     economy: false,
-    hotkeys: { popup: "Ctrl+Alt+G", quick: "Ctrl+Alt+F", studio: "Ctrl+Alt+K" },
+    hotkeys: { popup: "Ctrl+Shift+Space", quick: "Ctrl+Alt+F", studio: "Ctrl+Alt+K" },
+    offApps: [], // Windows apps where Kolom is off: [{ exe: "Figma", name: "Figma" }]
     selectAllIfEmpty: true,
     closeOnBlur: true,
     explainLang: "English",
     english: "American",
     tones: ["natural", "friendly", "formal", "casual", "professional", "polite", "lead", "simple", "fluent", "concise", "firm", "expanded", "poetic"],
     quickTones: ["natural", "friendly", "formal", "casual", "lead", "poetic", "professional", "polite"],
-    v: 2,
+    v: 3,
     kbHaptic: true,
     kbSound: false,
     kbAutoCaps: true,
@@ -81,12 +82,19 @@
     out.tones = (out.tones || []).filter((t) => TONE_MAP[t]);
     out.quickTones = (out.quickTones || []).filter((t) => TONE_MAP[t]);
     if (!["light", "dark", "system"].includes(out.theme)) out.theme = "system";
+    out.offApps = (Array.isArray(out.offApps) ? out.offApps : [])
+      .filter((a) => a && typeof a.exe === "string" && a.exe.trim())
+      .map((a) => ({ exe: a.exe.trim(), name: String(a.name || a.exe).trim() }));
+    if (!(s && s.v >= 3)) {
+      // 2.6: Ctrl+Alt+G clashed with Figma, so Review moved to Ctrl+Shift+Space
+      if (out.hotkeys.popup === "Ctrl+Alt+G") out.hotkeys.popup = DEFAULTS.hotkeys.popup;
+    }
     if (!(s && s.v >= 2)) {
       // settings from 2.0.0: add the new tones and use the new quick-fix bar set
       ["formal", "casual", "lead"].forEach((t) => { if (!out.tones.includes(t)) out.tones.push(t); });
       out.quickTones = DEFAULTS.quickTones.slice();
-      out.v = 2;
     }
+    out.v = DEFAULTS.v;
     return out;
   }
 

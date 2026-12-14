@@ -57,7 +57,8 @@
   let typed = ""; // last two characters typed, for double-space → ". "
 
   // In message boxes Enter adds a new line (hold it to send), unless "Enter sends" is on in Settings.
-  const enterNewLine = () => !!(field.multiline && field.action !== "enter" && !(app.cfg && app.cfg.kbEnterSends));
+  // Telegram & co. send on a plain Enter key press, so in multi-line boxes Kolom types a real line break instead.
+  const enterNewLine = () => !!(field.multiline && !(app.cfg && app.cfg.kbEnterSends));
   function enterIcon() { return enterNewLine() ? IC.enter : IC[field.action] || IC.enter; }
 
   function keyHTML(spec, ri) {

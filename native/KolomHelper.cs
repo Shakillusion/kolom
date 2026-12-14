@@ -49,6 +49,43 @@ static class KolomHelper
     [DllImport("user32.dll")] static extern uint GetClipboardSequenceNumber();
     [DllImport("user32.dll")] static extern bool SetProcessDPIAware();
     [DllImport("user32.dll")] static extern IntPtr GetAncestor(IntPtr h, uint flags);
+    delegate bool EnumProc(IntPtr h, IntPtr l);
+    [DllImport("user32.dll")] static extern bool EnumWindows(EnumProc f, IntPtr l);
+    [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr h);
+    [DllImport("user32.dll")] static extern int GetWindowTextLength(IntPtr h);
+    [DllImport("user32.dll")] static extern IntPtr GetWindow(IntPtr h, uint cmd);
+
+    // The app that owns a window: its exe name (e.g. "Figma") and its friendly name (e.g. "Figma Desktop").
+    static string AppOf(IntPtr h)
+    {
+        uint pid;
+        GetWindowThreadProcessId(h, out pid);
+        if (pid == 0) return "\t";
+        try
+        {
+            var p = System.Diagnostics.Process.GetProcessById((int)pid);
+            string name = p.ProcessName, desc = "";
+            try { desc = p.MainModule.FileVersionInfo.FileDescription ?? ""; } catch { }
+            return name + "\t" + desc.Replace("\t", " ").Trim();
+        }
+        catch { return "\t"; }
+    }
+
+    // Apps with a visible window right now, one per line, for the "turn off in apps" picker.
+    static string OpenApps()
+    {
+        var seen = new System.Collections.Generic.HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var sb = new StringBuilder();
+        EnumWindows((h, l) =>
+        {
+            if (!IsWindowVisible(h) || GetWindowTextLength(h) == 0 || GetWindow(h, 4) != IntPtr.Zero) return true; // 4 = owner
+            string a = AppOf(h);
+            string name = a.Split('\t')[0];
+            if (name.Length > 0 && seen.Add(name)) sb.Append(a).Append('\n');
+            return true;
+        }, IntPtr.Zero);
+        return B64(sb.ToString());
+    }
 
     const int VK_SHIFT = 0x10, VK_CONTROL = 0x11, VK_MENU = 0x12, VK_LWIN = 0x5B, VK_RWIN = 0x5C;
     const int VK_LEFT = 0x25;
@@ -255,6 +292,8 @@ static class KolomHelper
             case "ping": return "pong";
             case "selftest": Send(Key(VK_SHIFT, true)); return "keys ok, INPUT size " + Marshal.SizeOf(typeof(INPUT));
             case "fg": return GetAncestor(GetForegroundWindow(), 2).ToInt64().ToString();
+            case "fgapp": return AppOf(GetAncestor(GetForegroundWindow(), 2));
+            case "apps": return OpenApps();
             case "caret": { var c = Caret(); return c.X + "\t" + c.Y; }
             case "capture": return Capture(p[2] == "1");
             case "focus": return Focus(new IntPtr(long.Parse(p[2]))) ? "1" : "0";

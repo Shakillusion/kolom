@@ -156,6 +156,45 @@ function registerHotkeys() {
   return failed;
 }
 
+/* ---------------- apps where Kolom is off ---------------- */
+// Windows gives a global shortcut to whoever registered it, so while Figma (say) is in front,
+// Kolom lets go of its shortcuts entirely and the app gets its own keys back.
+let pausedIn = "";
+const offApp = (exe) => (cfg.offApps || []).find((a) => a.exe.toLowerCase() === String(exe || "").toLowerCase());
+const OWN_OR_SYSTEM = /^(kolom|electron|TextInputHost|ApplicationFrameHost|ShellExperienceHost|SearchHost|SearchApp|StartMenuExperienceHost|LockApp)$/i;
+
+function applyHotkeys() {
+  if (process.env.KOLOM_DEMO) return [];
+  if (pausedIn && offApp(pausedIn)) { globalShortcut.unregisterAll(); return []; }
+  pausedIn = "";
+  return registerHotkeys();
+}
+
+let watchBusy = false;
+async function watchApps() {
+  if (watchBusy || !cfg || process.env.KOLOM_DEMO) return;
+  if (!cfg.offApps.length) { if (pausedIn) { pausedIn = ""; registerHotkeys(); updateTray(); } return; }
+  watchBusy = true;
+  try {
+    const [exe] = await helper.call("fgapp");
+    if (!exe || OWN_OR_SYSTEM.test(exe)) return; // Kolom's own windows and the taskbar keep the current state
+    if (offApp(exe)) {
+      if (pausedIn !== exe) { pausedIn = exe; globalShortcut.unregisterAll(); updateTray(); }
+    } else if (pausedIn) { pausedIn = ""; registerHotkeys(); updateTray(); }
+  } catch (e) { /* helper busy or restarting */ } finally { watchBusy = false; }
+}
+
+ipcMain.handle("apps:open", async () => {
+  try {
+    const [list] = await helper.call("apps");
+    return unb64(list).split("\n").filter(Boolean).map((l) => {
+      const [exe, desc] = l.split("\t");
+      const d = (desc || "").trim();
+      return { exe, name: d && !/^electron$/i.test(d) ? d : exe }; // many apps built on Electron only say "Electron"
+    }).filter((a) => a.exe && !OWN_OR_SYSTEM.test(a.exe) && !/^explorer$/i.test(a.exe));
+  } catch (e) { return []; }
+});
+
 /* ---------------- windows ---------------- */
 function webPrefs() {
   return { preload: path.join(__dirname, "preload.js"), contextIsolation: true, nodeIntegration: false, sandbox: true, spellcheck: false, backgroundThrottling: false };
@@ -309,7 +348,7 @@ ipcMain.handle("cfg:set", (e, next) => {
   const prevTheme = cfg.theme;
   cfg = Core.normalizeSettings(next);
   saveSettings();
-  const failed = process.env.KOLOM_DEMO ? [] : registerHotkeys();
+  const failed = applyHotkeys();
   if (cfg.theme !== prevTheme) applyTheme();
   app.setLoginItemSettings({ openAtLogin: !!cfg.startWithWindows, path: process.execPath, args: app.isPackaged ? ["--hidden"] : [path.resolve(ROOT), "--hidden"] });
   for (const w of BrowserWindow.getAllWindows()) if (w.webContents !== e.sender && !w.isDestroyed()) w.webContents.send("cfg:changed", cfg);
@@ -393,7 +432,8 @@ ipcMain.handle("popup:replace", async (e, text) => {
 function updateTray() {
   if (!tray) return;
   const pretty = (h) => h.split("+").map((p) => (p.length === 1 ? p.toUpperCase() : p.charAt(0).toUpperCase() + p.slice(1))).join("+");
-  tray.setToolTip(`Kolom\n${pretty(cfg.hotkeys.popup)}  Review\n${pretty(cfg.hotkeys.quick)}  Quick fix`);
+  const off = pausedIn && offApp(pausedIn);
+  tray.setToolTip(off ? `Kolom is off in ${off.name}` : `Kolom\n${pretty(cfg.hotkeys.popup)}  Review\n${pretty(cfg.hotkeys.quick)}  Quick fix`);
   tray.setContextMenu(Menu.buildFromTemplate([
     { label: "Open Kolom", click: () => showStudio("write") },
     { label: "Progress", click: () => showStudio("progress") },
@@ -422,6 +462,7 @@ app.whenReady().then(async () => {
   const failed = process.env.KOLOM_DEMO ? [] : registerHotkeys();
   createPopup();
   createBar();
+  setInterval(watchApps, 500);
   const hidden = process.argv.includes("--hidden");
   const ready = cfg.keys.some(Core.Engine.slotReady);
   if (!hidden || !ready || cfg.firstRun) showStudio(ready ? "write" : "settings");

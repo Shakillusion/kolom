@@ -288,7 +288,7 @@ public class KolomKeyboard extends InputMethodService implements Bridge.Host, Br
             }
             int cls = ei == null ? 0 : ei.inputType & InputType.TYPE_MASK_CLASS;
             o.put("action", action);
-            o.put("multiline", ei != null && cls == InputType.TYPE_CLASS_TEXT && (ei.inputType & InputType.TYPE_TEXT_FLAG_MULTI_LINE) != 0);
+            o.put("multiline", ei != null && cls == InputType.TYPE_CLASS_TEXT && (ei.inputType & (InputType.TYPE_TEXT_FLAG_MULTI_LINE | InputType.TYPE_TEXT_FLAG_IME_MULTI_LINE)) != 0);
             o.put("password", password(ei));
             o.put("numbers", cls == InputType.TYPE_CLASS_NUMBER || cls == InputType.TYPE_CLASS_PHONE);
             o.put("caps", caps());
@@ -458,7 +458,10 @@ public class KolomKeyboard extends InputMethodService implements Bridge.Host, Br
                 boolean noAction = ei == null || (ei.imeOptions & EditorInfo.IME_FLAG_NO_ENTER_ACTION) != 0
                         || action == EditorInfo.IME_ACTION_NONE || action == EditorInfo.IME_ACTION_UNSPECIFIED;
                 if ("newline".equals(arg)) ic.commitText("\n", 1); // message boxes: Enter = new line, the app's own button sends
-                else if (noAction) keyCode(ic, KeyEvent.KEYCODE_ENTER); else ic.performEditorAction(action);
+                else if (noAction) {
+                    // Hold-to-send in a box without a send action: press Enter like a hardware key (Telegram sends on it).
+                    keyCode(ic, KeyEvent.KEYCODE_ENTER);
+                } else ic.performEditorAction(action);
                 break;
             }
             case "paste": {

@@ -209,6 +209,37 @@
     }, 350);
   }
 
+  /* apps where Kolom is off (Windows) */
+  const COMMON_APPS = [["Figma", "Figma"], ["Photoshop", "Adobe Photoshop"], ["Illustrator", "Adobe Illustrator"],
+    ["AfterFX", "Adobe After Effects"], ["Adobe Premiere Pro", "Adobe Premiere Pro"], ["Code", "Visual Studio Code"]];
+  let appPicker = null; // open apps, while the picker is showing
+  function renderOffApps() {
+    const box = $("#offApps");
+    if (!box) return;
+    const off = app.cfg.offApps;
+    const isOff = (exe) => off.some((a) => a.exe.toLowerCase() === exe.toLowerCase());
+    const rows = off.map((a, i) => `<div class="item"><div class="t"><b>${esc(a.name)}</b><span>Kolom is off here · ${esc(a.exe)}.exe</span></div>
+      <button class="btn btn-ghost btn-sm" data-on-app="${i}">Turn Kolom back on</button></div>`).join("");
+    const quick = COMMON_APPS.filter(([exe]) => !isOff(exe))
+      .map(([exe, name]) => `<button class="chip" data-add-app="${esc(exe)}" data-name="${esc(name)}">+ ${esc(name)}</button>`).join("");
+    let picker = "";
+    if (appPicker) {
+      const list = appPicker.filter((a) => !isOff(a.exe));
+      picker = `<div class="item" style="display:block"><div class="t" style="margin-bottom:8px"><b>Open apps</b><span>Click an app to turn Kolom off there.</span></div>
+        <div class="tone-picks">${list.length ? list.map((a) => `<button class="chip" data-add-app="${esc(a.exe)}" data-name="${esc(a.name)}">${esc(a.name)}</button>`).join("") : `<span class="dim">No other apps are open. Open the app first, then try again.</span>`}</div></div>`;
+    }
+    box.innerHTML = (rows || `<div class="item"><div class="t"><b>On in every app</b><span>Nothing turned off yet.</span></div></div>`) +
+      `<div class="item" style="display:block"><div class="t" style="margin-bottom:8px"><b>Turn off in…</b><span>Pick a common app, or choose from the apps open right now.</span></div>
+        <div class="tone-picks">${quick}<button class="chip" data-pick-app>${appPicker ? "Refresh open apps" : "Choose an open app…"}</button></div></div>` + picker;
+    $$("[data-on-app]", box).forEach((b) => b.onclick = () => { off.splice(+b.dataset.onApp, 1); saveSoon("Kolom is back on there"); renderOffApps(); });
+    $$("[data-add-app]", box).forEach((b) => b.onclick = () => {
+      off.push({ exe: b.dataset.addApp, name: b.dataset.name || b.dataset.addApp });
+      saveSoon("Kolom is off in " + (b.dataset.name || b.dataset.addApp)); renderOffApps();
+    });
+    const pick = $("[data-pick-app]", box);
+    if (pick) pick.onclick = async () => { pick.textContent = "Looking…"; appPicker = await K.openApps(); renderOffApps(); };
+  }
+
   function slotHTML(s, i) {
     const names = ["Primary key", "Backup key 1", "Backup key 2"];
     const P = C.PROVIDERS[s.provider];
@@ -261,7 +292,9 @@
         ${item("Review", "Underlines every mistake and shows all tones", `<div class="hk" tabindex="0" data-hk="popup">${app.kbd(hk.popup)}</div>`)}
         ${item("Quick fix", "Fixes the text in place, then lets you switch the tone", `<div class="hk" tabindex="0" data-hk="quick">${app.kbd(hk.quick)}</div>`)}
         ${item("Open Kolom", "Show or hide this window", `<div class="hk" tabindex="0" data-hk="studio">${app.kbd(hk.studio)}</div>`)}
-      </div></div>`}
+      </div></div>
+      <div class="set-sec"><h2>Turn Kolom off in apps</h2><p>Kolom works in every app. Turn it off in apps like Figma or Photoshop: there, Kolom's shortcuts stop and the keys go to the app instead.</p>
+        <div class="group" id="offApps"></div></div>`}
       <div class="set-sec"><h2>Appearance</h2><p>System follows your ${isAndroid ? "phone's" : "Windows"} light or dark mode.</p><div class="group"><div class="themes">
         ${[["system", "System", "pv-sys"], ["light", "Light", "pv-light"], ["dark", "Dark", "pv-dark"]].map(([v, n, cls]) =>
           `<div class="theme-opt ${c.theme === v ? "on" : ""}" data-theme-opt="${v}"><div class="pv ${cls}">${cls !== "pv-sys" ? `<div class="s"></div><div class="l" style="top:18px;width:45%"></div><div class="l" style="top:34px;width:52%"></div><div class="l" style="top:50px;width:30%"></div>` : ""}</div>${n}</div>`).join("")}
@@ -319,6 +352,7 @@
 
     // toggles / selects
     $$("[data-kb]").forEach((b) => (b.onclick = () => (b.dataset.kb === "enable" ? K.kb.enable() : K.kb.pick())));
+    if (!isAndroid) renderOffApps();
     $$("[data-bool]").forEach((inp) => inp.addEventListener("change", () => { app.cfg[inp.dataset.bool] = inp.checked; saveSoon(); }));
     $$("[data-sel]").forEach((inp) => inp.addEventListener("change", () => { app.cfg[inp.dataset.sel] = inp.value; saveSoon(); }));
     $$("[data-theme-opt]").forEach((el) => (el.onclick = () => {

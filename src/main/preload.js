@@ -22,6 +22,7 @@ contextBridge.exposeInMainWorld("kolom", {
   copy: (t) => ipcRenderer.send("clipboard:write", t),
   showStudio: (page) => ipcRenderer.send("studio:show", page),
   quit: () => ipcRenderer.send("app:quit"),
+  openApps: () => ipcRenderer.invoke("apps:open"),
   popup: {
     onData: on("popup:data"),
     replace: (t) => ipcRenderer.invoke("popup:replace", t),
